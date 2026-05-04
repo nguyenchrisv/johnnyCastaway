@@ -1,0 +1,13 @@
+{
+  "name": "johnny-castaway-web",
+  "version": "1.0.0",
+  "description": "Johnny Castaway screensaver — web port using original game assets",
+  "scripts": {
+    "start": "npx serve . -l 8080",
+    "dev":   "npx serve . -l 8080 --no-clipboard"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.0.0"
+  }
+}

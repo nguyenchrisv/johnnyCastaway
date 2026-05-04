@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Johnny Castaway</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ── Screensaver canvas ─────────────────────────────────────── */
+    #screensaver {
+      display: none;
+      position: relative;
+      width: 640px;
+      height: 480px;
+    }
+    #screensaver canvas {
+      position: absolute;
+      top: 0; left: 0;
+    }
+    #mainCanvas { z-index: 0; }
+    #canvas     { z-index: 1; }
+
+    /* Scale up on larger screens while preserving aspect ratio */
+    @media (min-width: 1300px) {
+      #screensaver {
+        transform: scale(1.5);
+        transform-origin: center center;
+      }
+    }
+    @media (min-width: 1920px) {
+      #screensaver {
+        transform: scale(2);
+      }
+    }
+
+    /* ── Upload UI ──────────────────────────────────────────────── */
+    #loader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      max-width: 520px;
+      text-align: center;
+    }
+
+    #loader h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.15em;
+      color: #4af;
+      text-transform: uppercase;
+    }
+
+    #loader p {
+      font-size: 0.85rem;
+      color: #aaa;
+      line-height: 1.6;
+    }
+
+    .drop-zone {
+      width: 100%;
+      border: 2px dashed #4af;
+      border-radius: 8px;
+      padding: 24px 16px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: rgba(68, 170, 255, 0.08);
+      border-color: #8cf;
+    }
+    .drop-zone input[type=file] { display: none; }
+
+    .drop-zone .label { font-size: 0.8rem; color: #888; margin-top: 6px; }
+    .drop-zone .filename {
+      font-size: 0.75rem;
+      color: #4f8;
+      margin-top: 4px;
+      min-height: 1em;
+    }
+
+    #status {
+      font-size: 0.75rem;
+      color: #f84;
+      min-height: 1.2em;
+    }
+
+    button#startBtn {
+      display: none;
+      padding: 10px 32px;
+      background: #4af;
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.15s;
+    }
+    button#startBtn:hover { background: #8cf; }
+
+    .file-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+    .file-row .drop-zone { flex: 1; }
+
+    /* ── Error overlay ─────────────────────────────────────────── */
+    #errorOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    #errorOverlay.visible { display: flex; }
+    #errorBox {
+      background: #111;
+      border: 1px solid #f44;
+      border-radius: 8px;
+      padding: 24px 32px;
+      max-width: 420px;
+      text-align: center;
+    }
+    #errorBox h2 { color: #f44; margin-bottom: 12px; }
+    #errorBox p  { color: #ccc; font-size: 0.85rem; line-height: 1.6; }
+    #errorBox button {
+      margin-top: 16px;
+      padding: 8px 24px;
+      background: #333;
+      color: #fff;
+      border: 1px solid #666;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Upload UI ─────────────────────────────────────────────────────── -->
+<div id="loader">
+  <h1>⚓ Johnny Castaway</h1>
+  <p>
+    Load your original Johnny Castaway game files to start the web screensaver.
+    SCRANTIC.SCR is optional — it enables sound effects.
+  </p>
+
+  <div class="file-row">
+    <!-- RESOURCE.MAP -->
+    <div class="drop-zone" id="zone-map" title="Click or drag RESOURCE.MAP here">
+      <input type="file" id="file-map" accept="*/*" />
+      <div>📄 RESOURCE.MAP</div>
+      <div class="label">Required</div>
+      <div class="filename" id="name-map">not loaded</div>
+    </div>
+
+    <!-- RESOURCE.001 -->
+    <div class="drop-zone" id="zone-res" title="Click or drag RESOURCE.001 here">
+      <input type="file" id="file-res" accept="*/*" />
+      <div>📦 RESOURCE.001</div>
+      <div class="label">Required</div>
+      <div class="filename" id="name-res">not loaded</div>
+    </div>
+  </div>
+
+  <!-- SCRANTIC.SCR (optional) -->
+  <div class="drop-zone" id="zone-scr" title="Click or drag SCRANTIC.SCR here (optional)">
+    <input type="file" id="file-scr" accept="*/*" />
+    <div>🔊 SCRANTIC.SCR</div>
+    <div class="label">Optional — sound effects</div>
+    <div class="filename" id="name-scr">not loaded</div>
+  </div>
+
+  <div id="status"></div>
+  <button id="startBtn">▶ Start Screensaver</button>
+</div>
+
+<!-- ── Screensaver ────────────────────────────────────────────────────── -->
+<div id="screensaver">
+  <canvas id="mainCanvas" width="640" height="480"></canvas>
+  <canvas id="canvas"     width="640" height="480"></canvas>
+</div>
+
+<!-- ── Error overlay ─────────────────────────────────────────────────── -->
+<div id="errorOverlay">
+  <div id="errorBox">
+    <h2>Oops!</h2>
+    <p id="errorMsg"></p>
+    <button onclick="resetToLoader()">← Back</button>
+  </div>
+</div>
+
+<script type="module">
+  import { run, stopProcess } from './src/index.mjs';
+
+  const buffers = { map: null, res: null, scr: null };
+
+  const zones   = { map: 'zone-map', res: 'zone-res', scr: 'zone-scr' };
+  const inputs  = { map: 'file-map', res: 'file-res', scr: 'file-scr' };
+  const labels  = { map: 'name-map', res: 'name-res', scr: 'name-scr' };
+
+  const statusEl  = document.getElementById('status');
+  const startBtn  = document.getElementById('startBtn');
+
+  const readFile = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsArrayBuffer(file);
+  });
+
+  const handleFile = async (key, file) => {
+    try {
+      buffers[key] = await readFile(file);
+      document.getElementById(labels[key]).textContent = file.name;
+      document.getElementById(labels[key]).style.color = '#4f8';
+      checkReady();
+    } catch (e) {
+      statusEl.textContent = `Error reading ${file.name}: ${e.message}`;
+    }
+  };
+
+  const checkReady = () => {
+    if (buffers.map && buffers.res) {
+      startBtn.style.display = 'inline-block';
+      statusEl.textContent   = '';
+    }
+  };
+
+  // Wire up file inputs and drop zones
+  for (const [key, zoneId] of Object.entries(zones)) {
+    const zone  = document.getElementById(zoneId);
+    const input = document.getElementById(inputs[key]);
+
+    zone.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleFile(key, e.target.files[0]);
+    });
+
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zone.classList.add('drag-over');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(key, file);
+    });
+  }
+
+  // Start button
+  startBtn.addEventListener('click', async () => {
+    if (!buffers.map || !buffers.res) return;
+    statusEl.textContent = 'Loading game resources…';
+    startBtn.disabled = true;
+
+    try {
+      document.getElementById('loader').style.display = 'none';
+      document.getElementById('screensaver').style.display = 'block';
+
+      await run(buffers.map, buffers.res, buffers.scr);
+    } catch (err) {
+      console.error(err);
+      showError(err.message || String(err));
+    }
+  });
+
+  // Error handling
+  window.showError = (msg) => {
+    document.getElementById('errorMsg').textContent = msg;
+    document.getElementById('errorOverlay').classList.add('visible');
+  };
+
+  window.resetToLoader = () => {
+    stopProcess();  // cancel any running animation loop before returning to UI
+    document.getElementById('errorOverlay').classList.remove('visible');
+    document.getElementById('screensaver').style.display = 'none';
+    document.getElementById('loader').style.display = 'flex';
+    startBtn.disabled = false;
+    statusEl.textContent = '';
+  };
+
+  window.addEventListener('unhandledrejection', (e) => {
+    console.error('Unhandled error:', e.reason);
+    showError(String(e.reason));
+  });
+
+  // Allow keyboard to go back to loader (Escape)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('screensaver').style.display !== 'none') {
+      window.resetToLoader();
+    }
+  });
+</script>
+</body>
+</html>

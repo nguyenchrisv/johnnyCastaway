@@ -1,0 +1,19 @@
+.DS_Store
+.claude/
+node_modules/
+
+# Installer files (not needed at runtime)
+INSTALL.EX$
+INSTALL.INS
+SETUP.EXE
+LOADER.EXE
+
+JOHNCAST.NFO
+
+# Compressed originals (not the runtime files)
+*.*$
+
+# Other non-runtime files
+*.BMP
+*.MOD
+STH
